@@ -132,10 +132,10 @@ RUN usermod -aG sudo,docker ubuntu && \
 	touch /var/lib/systemd/linger/ubuntu
 
 # The image's pi files that the home links to (see below), and the script
-# that turns an older home's copies of them into links.
+# that sets the links, also for a home from an older image that has copies.
 COPY pi-endpoints.ts /usr/local/share/exeuntu/pi/extensions/pi-endpoints.ts
 COPY endpoint-presets.json /usr/local/share/exeuntu/pi/endpoint-presets.json
-COPY --chmod=0755 pi-links.sh /usr/local/libexec/exeuntu/pi-links
+COPY --chmod=0755 pi-links.sh /usr/local/bin/exeuntu-pi-links
 
 # Start pi (with the web UI) in ubuntu's user manager at boot. Enabled for
 # ubuntu only, not --global: there is one port 8787 to bind.
@@ -183,10 +183,7 @@ RUN --mount=type=secret,id=npm_token,uid=1000,required=true \
 # presets that pick a few models from services that list hundreds. The
 # extension and presets live on the root disk and the home links to them,
 # so a newer image updates them; the list is the user's and is copied.
-RUN agent=~/.pi/agent share=/usr/local/share/exeuntu/pi && \
-	mkdir -p "$agent/extensions" && \
-	ln -s "$share/extensions/pi-endpoints.ts" "$agent/extensions/pi-endpoints.ts" && \
-	ln -s "$share/endpoint-presets.json" "$agent/endpoint-presets.json"
+RUN exeuntu-pi-links
 COPY --chown=ubuntu:ubuntu endpoints /home/ubuntu/.pi/agent/endpoints
 USER root
 

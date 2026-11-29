@@ -13,8 +13,6 @@ Environment=PI_WEB_AUTOSTART=1 PI_WEB_HOST=0.0.0.0 PI_WEB_TRUST_PROXY=1
 # Overrides, e.g. PI_WEB_HOST=127.0.0.1 or a Tailscale address.
 EnvironmentFile=-%h/.config/pi-web.env
 WorkingDirectory=%h
-# Links copies of the image's pi files that an older image left in the home.
-ExecStartPre=-/usr/local/libexec/exeuntu/pi-links
 ExecStart=/usr/bin/tmux -L pi new-session -d -s pi /usr/local/bin/pi
 ExecStop=/usr/bin/tmux -L pi kill-server
 Restart=always

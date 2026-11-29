@@ -72,9 +72,9 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   `/api/v1`. The extension and the presets are links to
   `/usr/local/share/exeuntu/pi`, so they follow the image; replace a link
   with your own file to take it over. The endpoints list is a copy in the
-  home volume and stays yours. A home from before the links has copies:
-  `pi.service` replaces those that match a copy an image shipped, and
-  leaves edited ones alone.
+  home volume and stays yours. A home from before the links has copies;
+  `exeuntu-pi-links` replaces them with the links and keeps each copy as
+  `<name>.bak`.
 
 pi-web-cyac comes from GitHub Packages, which needs a token with
 `read:packages` even to install. The build takes it as the BuildKit secret
