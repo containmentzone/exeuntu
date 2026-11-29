@@ -131,6 +131,12 @@ RUN usermod -aG sudo,docker ubuntu && \
 	mkdir -p /var/lib/systemd/linger && \
 	touch /var/lib/systemd/linger/ubuntu
 
+# The image's pi files that the home links to (see below), and the script
+# that turns an older home's copies of them into links.
+COPY pi-endpoints.ts /usr/local/share/exeuntu/pi/extensions/pi-endpoints.ts
+COPY endpoint-presets.json /usr/local/share/exeuntu/pi/endpoint-presets.json
+COPY --chmod=0755 pi-links.sh /usr/local/libexec/exeuntu/pi-links
+
 # Start pi (with the web UI) in ubuntu's user manager at boot. Enabled for
 # ubuntu only, not --global: there is one port 8787 to bind.
 COPY pi.service /etc/systemd/user/pi.service
@@ -174,9 +180,13 @@ RUN --mount=type=secret,id=npm_token,uid=1000,required=true \
 
 # A pi extension that adds the models of the endpoints listed in
 # ~/.pi/agent/endpoints (the image lists the usual cyac service names), with
-# presets that pick a few models from services that list hundreds.
-COPY --chown=ubuntu:ubuntu pi-endpoints.ts /home/ubuntu/.pi/agent/extensions/pi-endpoints.ts
-COPY --chown=ubuntu:ubuntu endpoint-presets.json /home/ubuntu/.pi/agent/endpoint-presets.json
+# presets that pick a few models from services that list hundreds. The
+# extension and presets live on the root disk and the home links to them,
+# so a newer image updates them; the list is the user's and is copied.
+RUN agent=~/.pi/agent share=/usr/local/share/exeuntu/pi && \
+	mkdir -p "$agent/extensions" && \
+	ln -s "$share/extensions/pi-endpoints.ts" "$agent/extensions/pi-endpoints.ts" && \
+	ln -s "$share/endpoint-presets.json" "$agent/endpoint-presets.json"
 COPY --chown=ubuntu:ubuntu endpoints /home/ubuntu/.pi/agent/endpoints
 USER root
 
