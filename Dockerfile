@@ -15,7 +15,7 @@ RUN apt-get update && \
 	DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
 		systemd systemd-sysv dbus dbus-user-session libpam-systemd \
 		ca-certificates curl wget gnupg locales sudo less file tree xz-utils \
-		vim-nox neovim git jq ripgrep sqlite3 unzip rsync man-db manpages \
+		nano vim-nox neovim git jq ripgrep sqlite3 unzip rsync man-db manpages \
 		build-essential make golang-go python3-pip python-is-python3 pipx \
 		iproute2 iputils-ping net-tools netcat-openbsd socat openssh-client \
 		lsof psmisc procps htop btop ncdu tmux libcap2-bin bubblewrap \
@@ -32,6 +32,20 @@ ARG GH_VERSION=2.97.0
 RUN --mount=type=bind,source=install-gh.sh,target=/tmp/install-gh.sh \
 	bash /tmp/install-gh.sh "${GH_VERSION}" && \
 	gh --version
+
+# Tailscale from its own apt repository, for this release's codename. The
+# image enables tailscaled but never logs in: run `sudo tailscale up` in the
+# box. Its node key lives in /var/lib/tailscale, a volume (see the end).
+RUN codename="$(. /etc/os-release && echo "${VERSION_CODENAME}")" && \
+	curl -fsSL "https://pkgs.tailscale.com/stable/ubuntu/${codename}.noarmor.gpg" \
+		-o /usr/share/keyrings/tailscale-archive-keyring.gpg && \
+	curl -fsSL "https://pkgs.tailscale.com/stable/ubuntu/${codename}.tailscale-keyring.list" \
+		-o /etc/apt/sources.list.d/tailscale.list && \
+	apt-get update && \
+	DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tailscale && \
+	systemctl enable tailscaled.service && \
+	rm -rf /var/lib/apt/lists/* && \
+	tailscale version
 
 # The host writes /etc/resolv.conf; systemd-resolved would fight it.
 RUN if dpkg -s systemd-resolved >/dev/null 2>&1; then apt-get purge -y systemd-resolved; fi

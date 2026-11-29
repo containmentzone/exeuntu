@@ -19,8 +19,10 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   ignores them).
 - The host provides `/etc/resolv.conf`, `/etc/hosts` and `/etc/hostname`;
   systemd-resolved is not installed.
+- Tailscale from its apt repository, with `tailscaled` enabled but not
+  logged in: run `sudo tailscale up` in the box.
 - Tools: build-essential, Go, Python with pipx and uv, Node.js, git, gh,
-  zellij, Docker (started on first use through docker.socket), and the
+  zellij, nano, Docker (started on first use through docker.socket), and the
   usual CLI basics.
 - [Lix](https://lix.systems) as a multi-user install with flakes on;
   `nix-daemon.socket` starts the daemon on first use, so `ubuntu` uses
