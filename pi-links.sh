@@ -1,12 +1,12 @@
 #!/bin/bash
-# Links the image's pi files in /usr/local/share/exeuntu/pi into
+# Links the image's pi files in /usr/local/share/cyac/pi into
 # ~/.pi/agent, so they follow the image although the home is a volume. The
 # image runs it for its home; run it in a home from an older image, which
 # has copies instead. A file in the way is kept as <name>.bak (pi loads
 # only .ts and .js extensions).
 set -eu
 
-share=/usr/local/share/exeuntu/pi
+share=/usr/local/share/cyac/pi
 agent="$HOME/.pi/agent"
 
 for f in extensions/pi-endpoints.ts endpoint-presets.json; do

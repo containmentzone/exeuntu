@@ -133,9 +133,9 @@ RUN usermod -aG sudo,docker ubuntu && \
 
 # The image's pi files that the home links to (see below), and the script
 # that sets the links, also for a home from an older image that has copies.
-COPY pi-endpoints.ts /usr/local/share/exeuntu/pi/extensions/pi-endpoints.ts
-COPY endpoint-presets.json /usr/local/share/exeuntu/pi/endpoint-presets.json
-COPY --chmod=0755 pi-links.sh /usr/local/bin/exeuntu-pi-links
+COPY pi-endpoints.ts /usr/local/share/cyac/pi/extensions/pi-endpoints.ts
+COPY endpoint-presets.json /usr/local/share/cyac/pi/endpoint-presets.json
+COPY --chmod=0755 pi-links.sh /usr/local/bin/cyac-pi-links
 
 # Start pi (with the web UI) in ubuntu's user manager at boot. Enabled for
 # ubuntu only, not --global: there is one port 8787 to bind.
@@ -183,7 +183,7 @@ RUN --mount=type=secret,id=npm_token,uid=1000,required=true \
 # presets that pick a few models from services that list hundreds. The
 # extension and presets live on the root disk and the home links to them,
 # so a newer image updates them; the list is the user's and is copied.
-RUN exeuntu-pi-links
+RUN cyac-pi-links
 COPY --chown=ubuntu:ubuntu endpoints /home/ubuntu/.pi/agent/endpoints
 USER root
 
