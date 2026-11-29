@@ -149,6 +149,7 @@ RUN usermod -aG sudo,docker ubuntu && \
 # that sets the links, also for a home from an older image that has copies.
 COPY pi-endpoints.ts /usr/local/share/cyac/pi/extensions/pi-endpoints.ts
 COPY endpoint-presets.json /usr/local/share/cyac/pi/endpoint-presets.json
+COPY endpoints /usr/local/share/cyac/pi/endpoints
 COPY --chmod=0755 pi-links.sh /usr/local/bin/cyac-pi-links
 
 # Start pi (with the web UI) in ubuntu's user manager at boot. Enabled for
@@ -198,7 +199,6 @@ RUN --mount=type=secret,id=npm_token,uid=1000,required=true \
 # extension and presets live on the root disk and the home links to them,
 # so a newer image updates them; the list is the user's and is copied.
 RUN cyac-pi-links
-COPY --chown=ubuntu:ubuntu endpoints /home/ubuntu/.pi/agent/endpoints
 USER root
 
 RUN rm -rf /etc/update-motd.d/* /etc/motd
