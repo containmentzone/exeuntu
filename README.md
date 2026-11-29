@@ -69,8 +69,12 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   `[sub]` and `/usage` shows the subscription's daily and weekly use. The
   tags need the proxy's upstream at `https://nano-gpt.com/api` and the base
   URL ending in `/v1`, since the subscription's model list is outside
-  `/api/v1`. Both files and the extension sit in the home volume, so a newer
-  image doesn't update a box that already has them.
+  `/api/v1`. The extension and the presets are links to
+  `/usr/local/share/cyac/pi`, so they follow the image; replace a link
+  with your own file to take it over. The endpoints list is a copy in the
+  home volume and stays yours. A home from before the links has copies;
+  `cyac-pi-links` replaces them with the links and keeps each copy as
+  `<name>.bak`.
 
 pi-web-cyac comes from GitHub Packages, which needs a token with
 `read:packages` even to install. The build takes it as the BuildKit secret
