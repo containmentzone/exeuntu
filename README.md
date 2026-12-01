@@ -77,6 +77,10 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   home volume and stays yours. `cyac-pi-links` sets the links (a home from
   before them has copies, each kept as `<name>.bak`) and copies the
   image's endpoints list when the home has none.
+- `~/AGENTS.md` tells coding agents about the environment (network
+  isolation, which mounts persist, the `.cyac.internal.` DNS suffix). It is
+  a copy of `/usr/local/share/cyac/AGENTS.md` and stays yours;
+  `cyac-agents-md` copies it into a home that has none.
 
 pi-web-cyac comes from GitHub Packages, which needs a token with
 `read:packages` even to install. The build takes it as the BuildKit secret

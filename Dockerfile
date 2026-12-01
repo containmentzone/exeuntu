@@ -152,6 +152,10 @@ COPY endpoint-presets.json /usr/local/share/cyac/pi/endpoint-presets.json
 COPY endpoints /usr/local/share/cyac/pi/endpoints
 COPY --chmod=0755 pi-links.sh /usr/local/bin/cyac-pi-links
 
+# The agent notes for this environment, copied to ~/AGENTS.md (see below).
+COPY AGENTS.container.md /usr/local/share/cyac/AGENTS.md
+COPY --chmod=0755 agents-md.sh /usr/local/bin/cyac-agents-md
+
 # Start pi (with the web UI) in ubuntu's user manager at boot. Enabled for
 # ubuntu only, not --global: there is one port 8787 to bind.
 COPY pi.service /etc/systemd/user/pi.service
@@ -199,6 +203,10 @@ RUN --mount=type=secret,id=npm_token,uid=1000,required=true \
 # extension and presets live on the root disk and the home links to them,
 # so a newer image updates them; the list is the user's and is copied.
 RUN cyac-pi-links
+
+# Notes for coding agents about this environment. A copy, since the home is
+# a volume filled from the image only once and the file is the user's.
+RUN cyac-agents-md
 USER root
 
 RUN rm -rf /etc/update-motd.d/* /etc/motd
