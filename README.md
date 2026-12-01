@@ -77,6 +77,19 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   home volume and stays yours. `cyac-pi-links` sets the links (a home from
   before them has copies, each kept as `<name>.bak`) and copies the
   image's endpoints list when the home has none.
+- Full image only: `~/public`, served read-only by
+  [miniserve](https://github.com/svenstaro/miniserve) on port 8788 with a
+  browsable listing, `README.md` rendering and `.tar.gz` downloads of
+  folders. The user unit `cyac-public.service` creates the directory if it
+  is missing and starts at boot as `ubuntu`; the label
+  `cyac.nullvoid.space/expose.public=8788` makes `cyac expose <box>` serve
+  it at `public.<box>.<root domain>`. Like pi, it has no login of its own:
+  the proxy asks for the box token, but other boxes on the same network
+  reach it directly. Symlinks in `~/public` are followed, so a link
+  publishes its target. Settings are miniserve's `MINISERVE_*` variables;
+  put overrides in `~/.config/cyac-public.env`, e.g.
+  `MINISERVE_ALLOWED_UPLOAD_DIR=/` to allow uploads, and
+  `systemctl --user stop cyac-public` stops it.
 - `~/AGENTS.md` tells coding agents about the environment (network
   isolation, which mounts persist, the `.cyac.internal.` DNS suffix). It is
   a copy of `/usr/local/share/cyac/AGENTS.md` and stays yours;
@@ -110,7 +123,7 @@ and, from `main`, `:latest`:
   BuildKit, which keeps such changes, and if you install packages, empty
   `/etc/machine-id` again at the end (see the Dockerfile).
 - `full` (the default) → `ghcr.io/containmentzone/exeuntu`: `minimal`
-  plus everything pi.
+  plus everything pi and the `~/public` file server.
 
 Build it with `make`. Running systemd under plain Docker works with the
 flags in the Makefile's `run` target; the root grow unit fails there, since
