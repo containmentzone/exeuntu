@@ -2,7 +2,12 @@
 
 # A general-purpose Ubuntu 26.04 dev box that boots systemd as PID 1, forked
 # from exe.dev's exeuntu with the exe.dev-specific parts removed.
-FROM docker.io/library/ubuntu:26.04
+#
+# Two images: `minimal` is the box alone, a base for other images; `full`
+# (the default target) adds the pi coding agent, its add-ons and
+# ~/AGENTS.md on top of it.
+
+FROM docker.io/library/ubuntu:26.04 AS minimal
 
 SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
 
@@ -89,13 +94,6 @@ ARG LIX_VERSION=2.96.0
 RUN --mount=type=bind,source=install-lix.sh,target=/tmp/install-lix.sh \
 	bash /tmp/install-lix.sh "${LIX_VERSION}"
 
-# The pi coding agent, system-wide. pi's own self-update needs sudo here,
-# which the login user has.
-ARG PI_VERSION=1.5.2
-RUN npm install -g --no-fund --no-audit "@earendil-works/pi-coding-agent@${PI_VERSION}" && \
-	npm cache clean --force && \
-	pi --version
-
 # Configure systemd for a VM-like box with no consoles, udev or modules of its
 # own: the host sets up devices, /etc/hosts, /etc/hostname and resolv.conf.
 RUN systemctl mask -- \
@@ -145,6 +143,60 @@ RUN usermod -aG sudo,docker ubuntu && \
 	mkdir -p /var/lib/systemd/linger && \
 	touch /var/lib/systemd/linger/ubuntu
 
+# systemd-growfs@-.service grows the root filesystem when the disk grows.
+RUN echo '/dev/vda / ext4 defaults,x-systemd.growfs 0 1' > /etc/fstab
+
+COPY tmpfiles-tmp.conf /etc/tmpfiles.d/tmp.conf
+
+COPY xterm-ghostty.terminfo /tmp/xterm-ghostty.terminfo
+RUN tic -x - < /tmp/xterm-ghostty.terminfo && rm /tmp/xterm-ghostty.terminfo
+
+USER ubuntu
+WORKDIR /home/ubuntu
+RUN echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && \
+	echo 'export XDG_RUNTIME_DIR="/run/user/$(id -u)"' >> ~/.bashrc && \
+	echo 'export XDG_RUNTIME_DIR="/run/user/$(id -u)"' >> ~/.profile && \
+	touch ~/.hushlogin && \
+	git config --global init.defaultBranch main
+USER root
+
+RUN rm -rf /etc/update-motd.d/* /etc/motd
+
+# Named init so runtimes that look for an init (cyac, exe.dev's exetini) exec
+# it as PID 1 rather than forking it.
+COPY init-wrapper.sh /usr/local/bin/init
+
+# Empty, not removed: each box generates its own machine ID on first boot,
+# and an absent file would make systemd preset (re-enable) every unit. Keep
+# this last, so no later apt-get install bakes in an ID. An image built on
+# this one that installs packages should empty it again at its end.
+RUN : > /etc/machine-id && \
+	ln -sf /etc/machine-id /var/lib/dbus/machine-id
+
+LABEL "cyac.nullvoid.space/login-user"="ubuntu"
+# What outlives the image: once cyac reads image volumes, a box that moves
+# to a newer image gets a rebuilt root but keeps these, filled from the
+# image only the first time. Homes, logs (the journal too), tailscale's
+# node key, and Docker's images and containers (containerd's too, for
+# Docker's containerd image store), and /nix, so nix profiles and the store
+# survive (Lix itself then comes from the image only on first seed; upgrade
+# it with the script on lix.systems/install). Not all of /var/lib: dpkg's database there
+# describes /usr, which comes from the new image.
+# Last in this stage. An image built on this one can still write into them:
+# BuildKit keeps such changes (the legacy builder drops them).
+VOLUME ["/home", "/root", "/var/log", "/var/lib/tailscale", "/var/lib/docker", "/var/lib/containerd", "/nix"]
+CMD ["/usr/local/bin/init"]
+
+
+FROM minimal AS full
+
+# The pi coding agent, system-wide. pi's own self-update needs sudo here,
+# which the login user has.
+ARG PI_VERSION=1.5.2
+RUN npm install -g --no-fund --no-audit "@earendil-works/pi-coding-agent@${PI_VERSION}" && \
+	npm cache clean --force && \
+	pi --version
+
 # The image's pi files that the home links to (see below), and the script
 # that sets the links, also for a home from an older image that has copies.
 COPY pi-endpoints.ts /usr/local/share/cyac/pi/extensions/pi-endpoints.ts
@@ -164,21 +216,7 @@ RUN wants=/home/ubuntu/.config/systemd/user/default.target.wants && \
 	ln -s /etc/systemd/user/pi.service "$wants/pi.service" && \
 	chown -R ubuntu:ubuntu /home/ubuntu/.config
 
-# systemd-growfs@-.service grows the root filesystem when the disk grows.
-RUN echo '/dev/vda / ext4 defaults,x-systemd.growfs 0 1' > /etc/fstab
-
-COPY tmpfiles-tmp.conf /etc/tmpfiles.d/tmp.conf
-
-COPY xterm-ghostty.terminfo /tmp/xterm-ghostty.terminfo
-RUN tic -x - < /tmp/xterm-ghostty.terminfo && rm /tmp/xterm-ghostty.terminfo
-
 USER ubuntu
-WORKDIR /home/ubuntu
-RUN echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && \
-	echo 'export XDG_RUNTIME_DIR="/run/user/$(id -u)"' >> ~/.bashrc && \
-	echo 'export XDG_RUNTIME_DIR="/run/user/$(id -u)"' >> ~/.profile && \
-	touch ~/.hushlogin && \
-	git config --global init.defaultBranch main
 
 # The pi web UI (/web), as a personal pi package of the login user. It comes
 # from GitHub Packages, which needs a read:packages token even to install, so
@@ -209,29 +247,5 @@ RUN cyac-pi-links
 RUN cyac-agents-md
 USER root
 
-RUN rm -rf /etc/update-motd.d/* /etc/motd
-
-# Named init so runtimes that look for an init (cyac, exe.dev's exetini) exec
-# it as PID 1 rather than forking it.
-COPY init-wrapper.sh /usr/local/bin/init
-
-# Empty, not removed: each box generates its own machine ID on first boot,
-# and an absent file would make systemd preset (re-enable) every unit. Keep
-# this last, so no later apt-get install bakes in an ID.
-RUN : > /etc/machine-id && \
-	ln -sf /etc/machine-id /var/lib/dbus/machine-id
-
-LABEL "cyac.nullvoid.space/login-user"="ubuntu"
 # `cyac expose <box>` serves pi.service's web UI at pi.<box>.<root domain>.
 LABEL "cyac.nullvoid.space/expose.pi"="8787"
-# What outlives the image: once cyac reads image volumes, a box that moves
-# to a newer image gets a rebuilt root but keeps these, filled from the
-# image only the first time. Homes, logs (the journal too), tailscale's
-# node key, and Docker's images and containers (containerd's too, for
-# Docker's containerd image store), and /nix, so nix profiles and the store
-# survive (Lix itself then comes from the image only on first seed; upgrade
-# it with the script on lix.systems/install). Not all of /var/lib: dpkg's database there
-# describes /usr, which comes from the new image.
-# Last, so no later build step writes into them.
-VOLUME ["/home", "/root", "/var/log", "/var/lib/tailscale", "/var/lib/docker", "/var/lib/containerd", "/nix"]
-CMD ["/usr/local/bin/init"]

@@ -20,11 +20,26 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # The box without pi, as a base for other images. :latest only from
+      # main, so a manual run on another branch pushes just its SHA tag.
       - uses: docker/build-push-action@v6
         with:
           context: .
+          target: minimal
           push: true
-          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+          tags: |
+            ghcr.io/${{ github.repository }}-minimal:${{ github.sha }}
+            ${{ github.ref == 'refs/heads/main' && format('ghcr.io/{0}-minimal:latest', github.repository) || '' }}
+      # The full image, on top of the minimal one; the builder reuses the
+      # layers of the step above.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: full
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
+            ${{ github.ref == 'refs/heads/main' && format('ghcr.io/{0}:latest', github.repository) || '' }}
           # Reads @containmentzone/pi-web-cyac from GitHub Packages. The
           # job's own token works once the package grants this repository
           # read access; a PACKAGES_TOKEN secret (read:packages) overrides it.

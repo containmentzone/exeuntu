@@ -6,6 +6,10 @@ build-exeuntu: ## Build the exeuntu Docker image locally
 		docker build --secret id=npm_token,env=NPM_TOKEN -t ghcr.io/containmentzone/exeuntu:latest .
 	@echo "✓ Image built locally as ghcr.io/containmentzone/exeuntu:latest"
 
+build-minimal: ## Build the exeuntu-minimal Docker image (no pi) locally
+	docker build --target minimal -t ghcr.io/containmentzone/exeuntu-minimal:latest .
+	@echo "✓ Image built locally as ghcr.io/containmentzone/exeuntu-minimal:latest"
+
 build: build-exeuntu
 
 run: build-exeuntu

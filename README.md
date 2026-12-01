@@ -30,7 +30,7 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   survive a move to a newer image; Lix itself then comes from the image
   only on first seed; upgrade it with the upgrade script on
   [lix.systems/install](https://lix.systems/install/).
-- The [pi](https://github.com/earendil-works/pi) coding agent, with
+- Full image only: the [pi](https://github.com/earendil-works/pi) coding agent, with
   [pi-web-cyac](https://github.com/containmentzone/pi-web-cyac) installed
   for `ubuntu`. The user unit `pi.service` starts it at boot as `ubuntu`,
   in tmux (`tmux -L pi attach` to get the TUI), with the web UI on port
@@ -97,6 +97,20 @@ access, or a `PACKAGES_TOKEN` repository secret if one is set.
 `NODE_VERSION`, `ZELLIJ_VERSION`, `LIX_VERSION`, `PI_VERSION` and
 `PI_WEB_VERSION` are build args;
 `PI_WEB_VERSION` defaults to the latest release.
+
+## Images
+
+The Dockerfile has two targets, pushed by CI with a `:<commit SHA>` tag
+and, from `main`, `:latest`:
+
+- `minimal` → `ghcr.io/containmentzone/exeuntu-minimal`: the box without
+  pi, pi-web-cyac, the pi extension and `~/AGENTS.md`. Node.js stays. A
+  base for other images; it builds without the `npm_token` secret
+  (`make build-minimal`). Write into the volume paths (`/home`, …) with
+  BuildKit, which keeps such changes, and if you install packages, empty
+  `/etc/machine-id` again at the end (see the Dockerfile).
+- `full` (the default) → `ghcr.io/containmentzone/exeuntu`: `minimal`
+  plus everything pi.
 
 Build it with `make`. Running systemd under plain Docker works with the
 flags in the Makefile's `run` target; the root grow unit fails there, since
