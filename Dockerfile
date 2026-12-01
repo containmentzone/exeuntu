@@ -197,6 +197,22 @@ RUN npm install -g --no-fund --no-audit "@earendil-works/pi-coding-agent@${PI_VE
 	npm cache clean --force && \
 	pi --version
 
+# miniserve, a single-binary file server with a web UI, for cyac-public.service.
+# Not packaged for 26.04 and its releases publish no checksums, so the
+# hashes are pinned here; bump them with the version.
+ARG MINISERVE_VERSION=0.35.0
+RUN case "$(dpkg --print-architecture)" in \
+		amd64) arch=x86_64 sum=c630ee030d5d9d83c88c5cc72f43ae215b0c214d64fd7afc92244fe369af2964 ;; \
+		arm64) arch=aarch64 sum=732b1d5b30a3903580cee9ca24b2ff04ba2a5c78fa1ba6579dc5154fc431b40a ;; \
+		*) echo "no miniserve build for $(dpkg --print-architecture)"; exit 1 ;; \
+	esac && \
+	curl -fsSL --retry 5 -o /tmp/miniserve \
+		"https://github.com/svenstaro/miniserve/releases/download/v${MINISERVE_VERSION}/miniserve-${MINISERVE_VERSION}-${arch}-unknown-linux-musl" && \
+	echo "${sum}  /tmp/miniserve" | sha256sum -c - && \
+	install -m 0755 /tmp/miniserve /usr/local/bin/miniserve && \
+	rm /tmp/miniserve && \
+	miniserve --version
+
 # The image's pi files that the home links to (see below), and the script
 # that sets the links, also for a home from an older image that has copies.
 COPY pi-endpoints.ts /usr/local/share/cyac/pi/extensions/pi-endpoints.ts
@@ -210,10 +226,12 @@ COPY --chmod=0755 agents-md.sh /usr/local/bin/cyac-agents-md
 
 # Start pi (with the web UI) in ubuntu's user manager at boot. Enabled for
 # ubuntu only, not --global: there is one port 8787 to bind.
-COPY pi.service /etc/systemd/user/pi.service
+# cyac-public.service serves ~/public with miniserve on port 8788, the same way.
+COPY pi.service cyac-public.service /etc/systemd/user/
 RUN wants=/home/ubuntu/.config/systemd/user/default.target.wants && \
 	mkdir -p "$wants" && \
 	ln -s /etc/systemd/user/pi.service "$wants/pi.service" && \
+	ln -s /etc/systemd/user/cyac-public.service "$wants/cyac-public.service" && \
 	chown -R ubuntu:ubuntu /home/ubuntu/.config
 
 USER ubuntu
@@ -249,3 +267,5 @@ USER root
 
 # `cyac expose <box>` serves pi.service's web UI at pi.<box>.<root domain>.
 LABEL "cyac.nullvoid.space/expose.pi"="8787"
+# ...and ~/public (cyac-public.service) at public.<box>.<root domain>.
+LABEL "cyac.nullvoid.space/expose.public"="8788"

@@ -1,0 +1,21 @@
+# A browsable, read-only web view of ~/public on port 8788, for the login
+# user. Settings are miniserve's MINISERVE_* variables (see miniserve --help).
+[Unit]
+Description=File server for ~/public
+
+[Service]
+# All interfaces, so the cyac proxy reaches it at the box's address (it asks
+# for the box token there). miniserve has no login of its own here.
+Environment=MINISERVE_INTERFACE=0.0.0.0 MINISERVE_PORT=8788
+Environment=MINISERVE_TITLE=%u@%H:~/public MINISERVE_DIRS_FIRST=true
+Environment=MINISERVE_ENABLE_TAR_GZ=true MINISERVE_README=true
+# Overrides, e.g. MINISERVE_ALLOWED_UPLOAD_DIR=/ to allow uploads, or
+# MINISERVE_INTERFACE=127.0.0.1.
+EnvironmentFile=-%h/.config/cyac-public.env
+ExecStartPre=/usr/bin/mkdir -p %h/public
+ExecStart=/usr/local/bin/miniserve %h/public
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
