@@ -94,7 +94,9 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   isolation, which mounts persist, the `.cyac.internal.` DNS suffix, and
   `/run/cyac/box.json`, where cyac writes the box's exposed hosts). It is
   a copy of `/usr/local/share/cyac/AGENTS.md` and stays yours;
-  `cyac-agents-md` copies it into a home that has none.
+  `cyac-agents-md` copies it into a home that has none. A home that
+  already has one keeps it when the image changes; compare it with
+  `/usr/local/share/cyac/AGENTS.md` to pick up new notes.
 
 pi-web-cyac comes from GitHub Packages, which needs a token with
 `read:packages` even to install. The build takes it as the BuildKit secret
