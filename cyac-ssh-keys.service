@@ -1,0 +1,7 @@
+# Adds the SSH keys cyac gives the box to ubuntu's ~/.ssh/authorized_keys.
+[Unit]
+Description=Add the box's SSH keys from cyac to ~ubuntu/.ssh/authorized_keys
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cyac-ssh-keys

@@ -157,10 +157,15 @@ RUN usermod -aG sudo,docker ubuntu && \
 # has no host keys: sshd-keygen.service makes them at boot, and the drop-in
 # drops its ConditionFirstBoot: a box with an emptied machine-id may not
 # count as a first boot, and ssh-keygen -A only creates keys that are missing.
+# The keys cyac gives the box are added to ubuntu's ~/.ssh/authorized_keys
+# (see cyac-ssh-keys.service and the credential label below).
 COPY cyac-sshd.conf /etc/ssh/sshd_config.d/cyac.conf
+COPY cyac-ssh-keys.path cyac-ssh-keys.service /etc/systemd/system/
+COPY --chmod=0755 ssh-keys.sh /usr/local/bin/cyac-ssh-keys
 RUN mkdir -p /etc/systemd/system/sshd-keygen.service.d && \
 	printf '%s\n' '[Unit]' 'ConditionFirstBoot=' 'ConditionPathIsReadWrite=/etc/ssh' \
 		> /etc/systemd/system/sshd-keygen.service.d/cyac.conf && \
+	systemctl enable cyac-ssh-keys.path && \
 	systemctl is-enabled ssh.socket sshd-keygen.service
 
 # systemd-growfs@-.service grows the root filesystem when the disk grows.
@@ -195,9 +200,9 @@ RUN : > /etc/machine-id && \
 
 LABEL "cyac.nullvoid.space/login-user"="ubuntu"
 # Credentials the cyac host writes to /run/cyac/credentials/<name>, if it
-# has them: SSH keys sshd takes for every user, and a Tailscale auth key the
+# has them: SSH keys added to ubuntu's authorized_keys, and a Tailscale auth key the
 # box joins the tailnet with while logged out.
-LABEL "cyac.nullvoid.space/credential.ssh-authorized-keys"="SSH public keys, one per line, for every user"
+LABEL "cyac.nullvoid.space/credential.ssh-authorized-keys"="SSH public keys, one per line, added to ubuntu's ~/.ssh/authorized_keys"
 LABEL "cyac.nullvoid.space/credential.tailscale-authkey"="Tailscale auth key, used while tailscaled is logged out"
 # What outlives the image: once cyac reads image volumes, a box that moves
 # to a newer image gets a rebuilt root but keeps these, filled from the

@@ -1,0 +1,10 @@
+# Starts cyac-ssh-keys.service whenever cyac writes the credential
+# ssh-authorized-keys into the box (when it changes, and every minute).
+[Unit]
+Description=Watch the box's SSH keys from cyac
+
+[Path]
+PathChanged=/run/cyac/credentials/ssh-authorized-keys
+
+[Install]
+WantedBy=multi-user.target
