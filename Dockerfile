@@ -26,6 +26,10 @@ RUN apt-get update && \
 		openssh-server lsof psmisc procps htop btop ncdu tmux libcap2-bin bubblewrap \
 		docker.io docker-buildx docker-compose-v2 && \
 	locale-gen en_US.UTF-8 && \
+	# openssh-server creates host keys at install. Delete them in this same
+	# layer, so no image layer carries keys that every box would share;
+	# each box generates its own at boot (see sshd-keygen below).
+	rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub && \
 	# Allow non-root users to use ping without sudo.
 	setcap cap_net_raw=+ep /usr/bin/ping && \
 	# The base image ships this to stop services starting during the build;
@@ -143,14 +147,12 @@ RUN usermod -aG sudo,docker ubuntu && \
 	mkdir -p /var/lib/systemd/linger && \
 	touch /var/lib/systemd/linger/ubuntu
 
-# sshd, started on the first connection to port 22 by ssh.socket. The
-# package generates host keys at install; remove them so boxes don't share
-# them. sshd-keygen.service makes them at boot, and the drop-in drops its
-# ConditionFirstBoot: a box with an emptied machine-id may not count as a
-# first boot, and ssh-keygen -A only creates keys that are missing.
+# sshd, started on the first connection to port 22 by ssh.socket. The image
+# has no host keys: sshd-keygen.service makes them at boot, and the drop-in
+# drops its ConditionFirstBoot: a box with an emptied machine-id may not
+# count as a first boot, and ssh-keygen -A only creates keys that are missing.
 COPY cyac-sshd.conf /etc/ssh/sshd_config.d/cyac.conf
-RUN rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub && \
-	mkdir -p /etc/systemd/system/sshd-keygen.service.d && \
+RUN mkdir -p /etc/systemd/system/sshd-keygen.service.d && \
 	printf '%s\n' '[Unit]' 'ConditionFirstBoot=' 'ConditionPathIsReadWrite=/etc/ssh' \
 		> /etc/systemd/system/sshd-keygen.service.d/cyac.conf && \
 	systemctl is-enabled ssh.socket sshd-keygen.service
