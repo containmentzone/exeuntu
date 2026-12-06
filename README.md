@@ -29,7 +29,9 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   logged in: run `sudo tailscale up` in the box, or give the box the cyac
   credential `tailscale-authkey` (`cyac credential set`), and
   `cyac-tailscale-up.service` logs in with it while `tailscaled` is
-  logged out. Use a reusable key if several boxes share it.
+  logged out. It runs on every write of the key (cyac rewrites it each
+  minute), so a failed login is retried and a replaced key is used. Use a
+  reusable key if several boxes share it.
 - The image asks for those two credentials with
   `cyac.nullvoid.space/credential.<name>` labels; the host writes them to
   `/run/cyac/credentials/<name>` (root, 0600).

@@ -11,8 +11,16 @@ for _ in $(seq 30); do
 	*) break ;;
 	esac
 done
-if [ "$state" != NeedsLogin ]; then
-	echo "tailscaled is ${state:-not answering}; not logging in"
+case "$state" in
+NeedsLogin) ;;
+"" | NoState)
+	# The next write of the key starts this again.
+	echo "tailscaled is not ready; trying again when the key is next written" >&2
+	exit 1
+	;;
+*)
+	echo "tailscaled is $state; not logging in"
 	exit 0
-fi
+	;;
+esac
 exec tailscale up --auth-key="file:$key"

@@ -1,14 +1,12 @@
-# Joins the tailnet with the auth key the cyac host gives the box, but only
-# while tailscaled is logged out: a box that is logged in, or that someone
-# took down with `tailscale down`, is left alone. The node key lives in
-# /var/lib/tailscale, a volume, so this runs once per box in practice.
+# Joins the tailnet with the auth key cyac gives the box, but only while
+# tailscaled is logged out: a box that is logged in, or that someone took
+# down with `tailscale down`, is left alone. cyac-tailscale-up.path starts
+# it again on every write of the key, so a failure here is retried.
 [Unit]
-Description=Join the tailnet with the host's Tailscale auth key
+Description=Join the tailnet with the box's Tailscale auth key
 Requires=tailscaled.service
 After=tailscaled.service
 
 [Service]
 Type=oneshot
-# Done once per boot, so the path unit doesn't start it again.
-RemainAfterExit=yes
 ExecStart=/usr/local/bin/cyac-tailscale-up
