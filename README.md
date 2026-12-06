@@ -19,6 +19,10 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   ignores them).
 - The host provides `/etc/resolv.conf`, `/etc/hosts` and `/etc/hostname`;
   systemd-resolved is not installed.
+- OpenSSH server, started by `ssh.socket` on the first connection to port
+  22, limited to post-quantum hybrid key exchange (`mlkem768x25519-sha256`
+  and `sntrup761x25519-sha512`, see `/etc/ssh/sshd_config.d/cyac.conf`).
+  The image has no host keys: each box generates its own at boot.
 - Tailscale from its apt repository, with `tailscaled` enabled but not
   logged in: run `sudo tailscale up` in the box.
 - Tools: build-essential, Go, Python with pipx and uv, Node.js, git, gh,
