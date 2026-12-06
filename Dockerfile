@@ -23,7 +23,7 @@ RUN apt-get update && \
 		nano vim-nox neovim git jq ripgrep sqlite3 unzip rsync man-db manpages \
 		build-essential make golang-go python3-pip python-is-python3 pipx \
 		iproute2 iputils-ping net-tools netcat-openbsd socat openssh-client \
-		lsof psmisc procps htop btop ncdu tmux libcap2-bin bubblewrap \
+		openssh-server lsof psmisc procps htop btop ncdu tmux libcap2-bin bubblewrap \
 		docker.io docker-buildx docker-compose-v2 && \
 	locale-gen en_US.UTF-8 && \
 	# Allow non-root users to use ping without sudo.
@@ -142,6 +142,18 @@ RUN usermod -aG sudo,docker ubuntu && \
 	chmod 0440 /etc/sudoers.d/ubuntu && \
 	mkdir -p /var/lib/systemd/linger && \
 	touch /var/lib/systemd/linger/ubuntu
+
+# sshd, started on the first connection to port 22 by ssh.socket. The
+# package generates host keys at install; remove them so boxes don't share
+# them. sshd-keygen.service makes them at boot, and the drop-in drops its
+# ConditionFirstBoot: a box with an emptied machine-id may not count as a
+# first boot, and ssh-keygen -A only creates keys that are missing.
+COPY cyac-sshd.conf /etc/ssh/sshd_config.d/cyac.conf
+RUN rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub && \
+	mkdir -p /etc/systemd/system/sshd-keygen.service.d && \
+	printf '%s\n' '[Unit]' 'ConditionFirstBoot=' 'ConditionPathIsReadWrite=/etc/ssh' \
+		> /etc/systemd/system/sshd-keygen.service.d/cyac.conf && \
+	systemctl is-enabled ssh.socket sshd-keygen.service
 
 # systemd-growfs@-.service grows the root filesystem when the disk grows.
 RUN echo '/dev/vda / ext4 defaults,x-systemd.growfs 0 1' > /etc/fstab
