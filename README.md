@@ -94,6 +94,20 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   put overrides in `~/.config/cyac-public.env`, e.g.
   `MINISERVE_ALLOWED_UPLOAD_DIR=/` to allow uploads, and
   `systemctl --user stop cyac-public` stops it.
+- Full image only: [T3 Code](https://t3.codes), a web UI for coding
+  agents, installed in `/usr/local/lib/t3code` with the `t3` command. The
+  user unit `cyac-t3.service` runs `t3 serve` at boot as `ubuntu` on port
+  3773 on all interfaces; the label `cyac.nullvoid.space/expose.t3=3773`
+  makes `cyac expose <box>` serve it at `t3.<box>.<root domain>`. Unlike
+  pi and `~/public`, it has a login of its own: each browser pairs once,
+  with a link from `t3 pair` (swap its address for
+  `https://t3.<box>.<root domain>`). The pairing link the server prints at
+  startup also lands in the user's journal. It finds pi; install and sign
+  in to other agents such as Claude Code yourself. User services have
+  `~/.local/bin` on `PATH` for those. Its data is in `~/.t3`. Put
+  overrides such as `T3CODE_HOST=127.0.0.1` in `~/.config/cyac-t3.env`, and
+  `systemctl --user stop cyac-t3` stops it. Don't also run
+  `t3 service install`: its own unit wants the same port.
 - `~/AGENTS.md` tells coding agents about the environment (network
   isolation, which mounts persist, the `.cyac.internal.` DNS suffix, and
   `/run/cyac/box.json`, where cyac writes the box's exposed hosts). It is
@@ -114,8 +128,8 @@ NPM_TOKEN=ghp_... make
 CI uses the job's `GITHUB_TOKEN`, which can read the package once the
 package's settings (Manage Actions access) give this repository read
 access, or a `PACKAGES_TOKEN` repository secret if one is set.
-`NODE_VERSION`, `ZELLIJ_VERSION`, `LIX_VERSION`, `PI_VERSION` and
-`PI_WEB_VERSION` are build args;
+`NODE_VERSION`, `ZELLIJ_VERSION`, `LIX_VERSION`, `PI_VERSION`,
+`T3_VERSION` and `PI_WEB_VERSION` are build args;
 `PI_WEB_VERSION` defaults to the latest release.
 
 ## Images
@@ -130,7 +144,7 @@ and, from `main`, `:latest`:
   BuildKit, which keeps such changes, and if you install packages, empty
   `/etc/machine-id` again at the end (see the Dockerfile).
 - `full` (the default) → `ghcr.io/containmentzone/exeuntu`: `minimal`
-  plus everything pi and the `~/public` file server.
+  plus everything pi, T3 Code and the `~/public` file server.
 
 Build it with `make`. Running systemd under plain Docker works with the
 flags in the Makefile's `run` target; the root grow unit fails there, since
