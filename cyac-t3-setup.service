@@ -1,0 +1,15 @@
+# Installs T3 Code's own user service, t3code.service, on the first boot of
+# a home (see cyac-t3-service). The marker keeps it from coming back after
+# `t3 service uninstall`; delete it to run this again.
+[Unit]
+Description=Set up the T3 Code service
+ConditionPathExists=!%h/.config/cyac/t3-service-installed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cyac-t3-service
+ExecStartPost=/usr/bin/mkdir -p %h/.config/cyac
+ExecStartPost=/usr/bin/touch %h/.config/cyac/t3-service-installed
+
+[Install]
+WantedBy=default.target
