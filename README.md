@@ -24,10 +24,10 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   and `sntrup761x25519-sha512`, see `/etc/ssh/sshd_config.d/cyac.conf`).
   The image has no host keys: each box generates its own at boot. sshd
   also takes, for every user, the keys the cyac host gives the box as the
-  credential `ssh-authorized-keys` (`services.cyac.authorizedKeys`).
+  credential `ssh-authorized-keys` (`cyac credential set`).
 - Tailscale from its apt repository, with `tailscaled` enabled but not
   logged in: run `sudo tailscale up` in the box, or give the box the cyac
-  credential `tailscale-authkey` (`services.cyac.credentials`), and
+  credential `tailscale-authkey` (`cyac credential set`), and
   `cyac-tailscale-up.service` logs in with it while `tailscaled` is
   logged out. Use a reusable key if several boxes share it.
 - The image asks for those two credentials with
