@@ -229,9 +229,9 @@ RUN case "$(dpkg --print-architecture)" in \
 
 # T3 Code (t3.codes), a web UI for coding agents, from its GitHub release:
 # the standalone build that its install script and npm launcher fetch into
-# ~/.t3, here on the root disk so a newer image updates it. Checked against
-# the release's SHA256SUMS. cyac-t3.service runs this copy, so `t3 update`
-# (which installs into ~/.t3) doesn't change what the service runs.
+# ~/.t3, here on the root disk as the `t3` command. Checked against the
+# release's SHA256SUMS. T3's own service runs a copy in ~/.t3 (see
+# cyac-t3-service below).
 ARG T3_VERSION=0.1.14
 RUN case "$(dpkg --print-architecture)" in \
 		amd64) arch=x64 ;; arm64) arch=arm64 ;; \
@@ -249,7 +249,7 @@ RUN case "$(dpkg --print-architecture)" in \
 	t3 --version
 
 # User services get PATH from environment.d. Add ~/.local/bin, where the
-# Claude Code installer and others put their command, so cyac-t3.service
+# Claude Code installer and others put their command, so T3's service
 # finds the agents. Sorts after Ubuntu's 99-environment, which sets PATH
 # outright.
 RUN echo 'PATH=$HOME/.local/bin:$PATH' > /etc/environment.d/99-local-bin.conf
@@ -265,16 +265,19 @@ COPY --chmod=0755 pi-links.sh /usr/local/bin/cyac-pi-links
 COPY AGENTS.container.md /usr/local/share/cyac/AGENTS.md
 COPY --chmod=0755 agents-md.sh /usr/local/bin/cyac-agents-md
 
+# Sets up T3 Code's own user service on the first boot (cyac-t3-setup.service).
+COPY --chmod=0755 cyac-t3-service.sh /usr/local/bin/cyac-t3-service
+
 # Start pi (with the web UI) in ubuntu's user manager at boot. Enabled for
 # ubuntu only, not --global: there is one port 8787 to bind.
-# cyac-public.service serves ~/public with miniserve on port 8788, and
-# cyac-t3.service T3 Code on port 3773, the same way.
-COPY pi.service cyac-public.service cyac-t3.service /etc/systemd/user/
+# cyac-public.service serves ~/public with miniserve on port 8788, the same way,
+# and cyac-t3-setup.service has T3 Code install its service, on port 3773.
+COPY pi.service cyac-public.service cyac-t3-setup.service /etc/systemd/user/
 RUN wants=/home/ubuntu/.config/systemd/user/default.target.wants && \
 	mkdir -p "$wants" && \
 	ln -s /etc/systemd/user/pi.service "$wants/pi.service" && \
 	ln -s /etc/systemd/user/cyac-public.service "$wants/cyac-public.service" && \
-	ln -s /etc/systemd/user/cyac-t3.service "$wants/cyac-t3.service" && \
+	ln -s /etc/systemd/user/cyac-t3-setup.service "$wants/cyac-t3-setup.service" && \
 	chown -R ubuntu:ubuntu /home/ubuntu/.config
 
 USER ubuntu
@@ -312,5 +315,5 @@ USER root
 LABEL "cyac.nullvoid.space/expose.pi"="8787"
 # ...and ~/public (cyac-public.service) at public.<box>.<root domain>.
 LABEL "cyac.nullvoid.space/expose.public"="8788"
-# ...and T3 Code (cyac-t3.service) at t3.<box>.<root domain>.
+# ...and T3 Code (its t3code.service) at t3.<box>.<root domain>.
 LABEL "cyac.nullvoid.space/expose.t3"="3773"
