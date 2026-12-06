@@ -56,6 +56,12 @@ RUN codename="$(. /etc/os-release && echo "${VERSION_CODENAME}")" && \
 	rm -rf /var/lib/apt/lists/* && \
 	tailscale version
 
+# With the cyac host's credential tailscale-authkey, the box logs in by
+# itself (see cyac-tailscale-up.service and the credential label below).
+COPY cyac-tailscale-up.path cyac-tailscale-up.service /etc/systemd/system/
+COPY --chmod=0755 tailscale-up.sh /usr/local/bin/cyac-tailscale-up
+RUN systemctl enable cyac-tailscale-up.path
+
 # The host writes /etc/resolv.conf; systemd-resolved would fight it.
 RUN if dpkg -s systemd-resolved >/dev/null 2>&1; then apt-get purge -y systemd-resolved; fi
 
@@ -188,6 +194,11 @@ RUN : > /etc/machine-id && \
 	ln -sf /etc/machine-id /var/lib/dbus/machine-id
 
 LABEL "cyac.nullvoid.space/login-user"="ubuntu"
+# Credentials the cyac host writes to /run/cyac/credentials/<name>, if it
+# has them: SSH keys sshd takes for every user, and a Tailscale auth key the
+# box joins the tailnet with while logged out.
+LABEL "cyac.nullvoid.space/credential.ssh-authorized-keys"="SSH public keys, one per line, for every user"
+LABEL "cyac.nullvoid.space/credential.tailscale-authkey"="Tailscale auth key, used while tailscaled is logged out"
 # What outlives the image: once cyac reads image volumes, a box that moves
 # to a newer image gets a rebuilt root but keeps these, filled from the
 # image only the first time. Homes, logs (the journal too), tailscale's

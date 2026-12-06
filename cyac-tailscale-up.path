@@ -1,0 +1,10 @@
+# Starts cyac-tailscale-up.service once the cyac host has written the
+# credential tailscale-authkey into the box.
+[Unit]
+Description=Wait for the host's Tailscale auth key
+
+[Path]
+PathExists=/run/cyac/credentials/tailscale-authkey
+
+[Install]
+WantedBy=multi-user.target
