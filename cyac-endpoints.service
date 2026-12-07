@@ -1,0 +1,7 @@
+# Copies the endpoints list cyac gives the box to where ubuntu's pi reads it.
+[Unit]
+Description=Copy the box's endpoints list from cyac for pi
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cyac-endpoints

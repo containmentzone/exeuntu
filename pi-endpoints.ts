@@ -1,6 +1,7 @@
 // A pi extension that adds the models of OpenAI-compatible endpoints listed
-// in ~/.pi/agent/endpoints, usually cyac services such as a cyac-inject
-// proxy that adds the real API key on its way out. Each line is
+// in ~/.pi/agent/endpoints and /run/cyac-pi/endpoints, usually cyac services
+// such as a cyac-inject proxy that adds the real API key on its way out.
+// Each line is
 //
 //	[name] <base URL> [key=<api key>] [models=<pattern>,...]
 //
@@ -28,14 +29,21 @@
 // its gateway may not be up yet when a box boots) is asked again in the
 // background, backing off to once a minute, until it does. /endpoints asks
 // them all again now. Edit the files, then /reload.
+//
+// /run/cyac-pi/endpoints is the list the cyac host gives the box (its
+// credential endpoints, copied there by cyac-endpoints.service). Its lines
+// win over the home's lines of the same name. The extension checks it every
+// few seconds and adds, changes and drops its endpoints as it changes, since
+// the host may write it only after pi has started.
 import { exec } from "node:child_process";
 import { promisify } from "node:util";
-import { readFileSync } from "node:fs";
+import { readFileSync, unwatchFile, watchFile } from "node:fs";
 import { join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { getBuiltinModels, getBuiltinProviders } from "@earendil-works/pi-ai/providers/all";
 
 const LIST = join(getAgentDir(), "endpoints");
+const HOST_LIST = "/run/cyac-pi/endpoints";
 const PRESETS = join(getAgentDir(), "endpoint-presets.json");
 const TIMEOUT_MS = 3000;
 
@@ -58,13 +66,15 @@ function glob(patterns: string[]): RegExp {
 	return new RegExp(`^(?:${escaped.join("|")})$`, "i");
 }
 
-export function parse(text: string, presets: Record<string, Preset> = {}): Endpoint[] {
+// parse reads the endpoints of a list, which warnings call file, leaving
+// out those named in taken.
+export function parse(text: string, presets: Record<string, Preset> = {}, file = LIST, taken = new Set<string>()): Endpoint[] {
 	const out: Endpoint[] = [];
 	for (const [n, raw] of text.split("\n").entries()) {
 		const fields = raw.replace(/#.*/, "").trim().split(/\s+/).filter(Boolean);
 		if (fields.length === 0) continue;
 		// The line may hold a key, so warnings name it by number only.
-		const skip = (why: string) => console.warn(`[pi-endpoints] ${LIST}:${n + 1}: skipped: ${why}`);
+		const skip = (why: string) => console.warn(`[pi-endpoints] ${file}:${n + 1}: skipped: ${why}`);
 		const at = fields.findIndex((f) => /^https?:\/\//.test(f));
 		const opts = new Map(fields.slice(at + 1).map((f) => [f.slice(0, f.indexOf("=")), f.slice(f.indexOf("=") + 1)]));
 		if (at < 0 || at > 1 || [...opts.keys()].some((k) => k !== "key" && k !== "models")) {
@@ -80,6 +90,7 @@ export function parse(text: string, presets: Record<string, Preset> = {}): Endpo
 			continue;
 		}
 		const name = at === 1 ? fields[0] : host.split(".")[0];
+		if (taken.has(name)) continue;
 		// pi would send a built-in provider's stored key (auth.json) to this
 		// URL instead of ours, and the line would replace that provider.
 		if ((getBuiltinProviders() as string[]).includes(name)) {
@@ -103,6 +114,17 @@ export function parse(text: string, presets: Record<string, Preset> = {}): Endpo
 		});
 	}
 	return out;
+}
+
+// load reads both lists, the host's first, so its lines win.
+export function load(own: string, host: string, presets: Record<string, Preset> = {}): Endpoint[] {
+	const fromHost = parse(host, presets, HOST_LIST);
+	return [...fromHost, ...parse(own, presets, LIST, new Set(fromHost.map((e) => e.name)))];
+}
+
+// same tells whether two endpoints of the same name are asked the same way.
+function same(a: Endpoint, b: Endpoint): boolean {
+	return a.baseUrl === b.baseUrl && a.apiKey === b.apiKey && a.keep?.source === b.keep?.source && a.catalog === b.catalog;
 }
 
 // What pi's own catalog says about a model ID: first that of the built-in
@@ -222,14 +244,14 @@ function why(err: unknown): string {
 }
 
 export default async function (pi: ExtensionAPI) {
-	const text = read(LIST) ?? "";
 	let presets: Record<string, Preset> = {};
 	try {
 		presets = JSON.parse(read(PRESETS) ?? "{}").providers ?? {};
 	} catch (err) {
 		console.warn(`[pi-endpoints] ${PRESETS}: ${(err as Error).message}`);
 	}
-	const endpoints = parse(text, presets);
+	let hostText = read(HOST_LIST) ?? "";
+	let endpoints = load(read(LIST) ?? "", hostText, presets);
 
 	const register = (e: Endpoint, models: Awaited<ReturnType<typeof probe>>) =>
 		pi.registerProvider(e.name, {
@@ -269,42 +291,79 @@ export default async function (pi: ExtensionAPI) {
 	// an answer then stops instead of rescheduling; the next session_start
 	// picks up what is still pending.
 	let generation = 0;
-	pi.on("session_start", async (_event, ctx) => {
+	let notify = (_msg: string) => {};
+	const chase = (e: Endpoint) => {
 		const mine = generation;
-		for (const e of pending) {
-			let wait = 2000;
-			const retry = () => {
-				const t = setTimeout(async () => {
-					timers.delete(t);
-					if (!pending.has(e) || generation !== mine) return;
-					const answered = await ask(e, true, () => generation === mine);
-					if (generation !== mine) return;
-					if (answered) {
-						pending.delete(e);
-						try {
-							if (ctx.hasUI) ctx.ui.notify(`${e.name} answered; its models are in /model`, "info");
-						} catch {
-							// the session this ctx belonged to has been replaced
-						}
-					} else {
-						wait = Math.min(wait * 2, 60_000);
-						retry();
-					}
-				}, wait);
-				t.unref();
-				timers.add(t);
-			};
-			retry();
+		let wait = 2000;
+		const retry = () => {
+			const t = setTimeout(async () => {
+				timers.delete(t);
+				if (!pending.has(e) || generation !== mine) return;
+				const answered = await ask(e, true, () => generation === mine && pending.has(e));
+				if (generation !== mine || !pending.has(e)) return;
+				if (answered) {
+					pending.delete(e);
+					notify(`${e.name} answered; its models are in /model`);
+				} else {
+					wait = Math.min(wait * 2, 60_000);
+					retry();
+				}
+			}, wait);
+			t.unref();
+			timers.add(t);
+		};
+		retry();
+	};
+
+	// changed takes up a new host list: it drops the endpoints that are
+	// gone, and asks those that are new or changed.
+	const changed = async () => {
+		const text = read(HOST_LIST) ?? "";
+		if (text === hostText) return;
+		hostText = text;
+		const mine = generation;
+		const next = load(read(LIST) ?? "", text, presets).map((n) => endpoints.find((e) => e.name === n.name && same(e, n)) ?? n);
+		for (const e of endpoints) {
+			if (next.includes(e)) continue;
+			pending.delete(e);
+			if (!next.some((n) => n.name === e.name)) pi.unregisterProvider(e.name);
 		}
+		const fresh = next.filter((n) => !endpoints.includes(n));
+		endpoints = next;
+		await Promise.all(
+			fresh.map(async (e) => {
+				const current = () => generation === mine && endpoints.includes(e);
+				if (await ask(e, false, current)) return notify(`the cyac host's list changed; ${e.name}'s models are in /model`);
+				if (!current()) return;
+				register(e, []);
+				pending.add(e);
+				chase(e);
+			}),
+		);
+	};
+	const check = () => void changed();
+
+	pi.on("session_start", async (_event, ctx) => {
+		notify = (msg) => {
+			try {
+				if (ctx.hasUI) ctx.ui.notify(msg, "info");
+			} catch {
+				// the session this ctx belonged to has been replaced
+			}
+		};
+		for (const e of pending) chase(e);
+		unwatchFile(HOST_LIST, check);
+		watchFile(HOST_LIST, { interval: 5000, persistent: false }, check);
 	});
 	pi.on("session_shutdown", async () => {
 		generation++;
+		unwatchFile(HOST_LIST, check);
 		for (const t of timers) clearTimeout(t);
 		timers.clear();
 	});
 
 	pi.registerCommand("endpoints", {
-		description: "Ask every endpoint in ~/.pi/agent/endpoints for its models again",
+		description: "Ask every endpoint in ~/.pi/agent/endpoints and the cyac host's list for its models again",
 		handler: async (_args, ctx) => {
 			const lines = await Promise.all(
 				endpoints.map(async (e) => {
@@ -318,7 +377,7 @@ export default async function (pi: ExtensionAPI) {
 					}
 				}),
 			);
-			ctx.ui.notify(lines.join("\n") || `no endpoints in ${LIST}`, "info");
+			ctx.ui.notify(lines.join("\n") || `no endpoints in ${LIST} or ${HOST_LIST}`, "info");
 		},
 	});
 

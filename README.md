@@ -93,6 +93,14 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   home volume and stays yours. `cyac-pi-links` sets the links (a home from
   before them has copies, each kept as `<name>.bak`) and copies the
   image's endpoints list when the home has none.
+
+  The cyac host can also keep one list for every box: the image asks for
+  the credential `endpoints` in the same format (`cyac credential set
+  --tenant default endpoints <file>`, or for one box with `<box>` in place
+  of `--tenant default`). `cyac-endpoints.service` copies it to
+  `/run/cyac-pi/endpoints`, readable by `ubuntu` alone, since a line can
+  hold a key. Its lines win over the home's lines of the same name, and pi
+  picks up changes to it within seconds, without `/reload`.
 - Full image only: `~/public`, served read-only by
   [miniserve](https://github.com/svenstaro/miniserve) on port 8788 with a
   browsable listing, `README.md` rendering and `.tar.gz` downloads of
