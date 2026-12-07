@@ -4,8 +4,8 @@
 # from exe.dev's exeuntu with the exe.dev-specific parts removed.
 #
 # Two images: `minimal` is the box alone, a base for other images; `full`
-# (the default target) adds the pi coding agent, its add-ons, T3 Code and
-# ~/AGENTS.md on top of it.
+# (the default target) adds the pi coding agent, its add-ons, Claude Code,
+# T3 Code and ~/AGENTS.md on top of it.
 
 FROM docker.io/library/ubuntu:26.04 AS minimal
 
@@ -226,6 +226,14 @@ ARG PI_VERSION=1.5.2
 RUN npm install -g --no-fund --no-audit "@earendil-works/pi-coding-agent@${PI_VERSION}" && \
 	npm cache clean --force && \
 	pi --version
+
+# Claude Code, system-wide, from npm, which installs Anthropic's native
+# binary for this platform through an optional dependency. Like pi, its
+# self-update needs sudo here; a newer image brings a newer version.
+ARG CLAUDE_CODE_VERSION=2.1.332
+RUN npm install -g --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" && \
+	npm cache clean --force && \
+	claude --version
 
 # miniserve, a single-binary file server with a web UI, for cyac-public.service.
 # Not packaged for 26.04 and its releases publish no checksums, so the
