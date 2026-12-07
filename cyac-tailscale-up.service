@@ -1,0 +1,12 @@
+# Joins the tailnet with the auth key cyac gives the box, but only while
+# tailscaled is logged out: a box that is logged in, or that someone took
+# down with `tailscale down`, is left alone. cyac-tailscale-up.path starts
+# it again on every write of the key, so a failure here is retried.
+[Unit]
+Description=Join the tailnet with the box's Tailscale auth key
+Requires=tailscaled.service
+After=tailscaled.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cyac-tailscale-up

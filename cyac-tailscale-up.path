@@ -1,0 +1,13 @@
+# Starts cyac-tailscale-up.service whenever cyac writes the credential
+# tailscale-authkey into the box: first, when it changes, and again every
+# minute (cyac rewrites box files that often). So a login that failed, or
+# a tailscaled that wasn't ready, gets another try, and a replaced key is
+# used. The service does nothing while tailscaled is logged in.
+[Unit]
+Description=Watch the box's Tailscale auth key
+
+[Path]
+PathChanged=/run/cyac/credentials/tailscale-authkey
+
+[Install]
+WantedBy=multi-user.target

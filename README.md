@@ -22,9 +22,21 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
 - OpenSSH server, started by `ssh.socket` on the first connection to port
   22, limited to post-quantum hybrid key exchange (`mlkem768x25519-sha256`
   and `sntrup761x25519-sha512`, see `/etc/ssh/sshd_config.d/cyac.conf`).
-  The image has no host keys: each box generates its own at boot.
+  The image has no host keys: each box generates its own at boot. The keys
+  cyac gives the box as the credential `ssh-authorized-keys` (`cyac
+  credential set`) are added to `ubuntu`'s `~/.ssh/authorized_keys`, each
+  unless it is there already, whenever cyac writes them. Keys are only
+  added: one taken off the credential stays in the file until removed.
 - Tailscale from its apt repository, with `tailscaled` enabled but not
-  logged in: run `sudo tailscale up` in the box.
+  logged in: run `sudo tailscale up` in the box, or give the box the cyac
+  credential `tailscale-authkey` (`cyac credential set`), and
+  `cyac-tailscale-up.service` logs in with it while `tailscaled` is
+  logged out. It runs on every write of the key (cyac rewrites it each
+  minute), so a failed login is retried and a replaced key is used. Use a
+  reusable key if several boxes share it.
+- The image asks for those two credentials with
+  `cyac.nullvoid.space/credential.<name>` labels; the host writes them to
+  `/run/cyac/credentials/<name>` (root, 0600).
 - Tools: build-essential, Go, Python with pipx and uv, Node.js, git, gh,
   zellij, nano, Docker (started on first use through docker.socket), and the
   usual CLI basics.

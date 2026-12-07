@@ -56,6 +56,12 @@ RUN codename="$(. /etc/os-release && echo "${VERSION_CODENAME}")" && \
 	rm -rf /var/lib/apt/lists/* && \
 	tailscale version
 
+# With the cyac host's credential tailscale-authkey, the box logs in by
+# itself (see cyac-tailscale-up.service and the credential label below).
+COPY cyac-tailscale-up.path cyac-tailscale-up.service /etc/systemd/system/
+COPY --chmod=0755 tailscale-up.sh /usr/local/bin/cyac-tailscale-up
+RUN systemctl enable cyac-tailscale-up.path
+
 # The host writes /etc/resolv.conf; systemd-resolved would fight it.
 RUN if dpkg -s systemd-resolved >/dev/null 2>&1; then apt-get purge -y systemd-resolved; fi
 
@@ -151,10 +157,15 @@ RUN usermod -aG sudo,docker ubuntu && \
 # has no host keys: sshd-keygen.service makes them at boot, and the drop-in
 # drops its ConditionFirstBoot: a box with an emptied machine-id may not
 # count as a first boot, and ssh-keygen -A only creates keys that are missing.
+# The keys cyac gives the box are added to ubuntu's ~/.ssh/authorized_keys
+# (see cyac-ssh-keys.service and the credential label below).
 COPY cyac-sshd.conf /etc/ssh/sshd_config.d/cyac.conf
+COPY cyac-ssh-keys.path cyac-ssh-keys.service /etc/systemd/system/
+COPY --chmod=0755 ssh-keys.sh /usr/local/bin/cyac-ssh-keys
 RUN mkdir -p /etc/systemd/system/sshd-keygen.service.d && \
 	printf '%s\n' '[Unit]' 'ConditionFirstBoot=' 'ConditionPathIsReadWrite=/etc/ssh' \
 		> /etc/systemd/system/sshd-keygen.service.d/cyac.conf && \
+	systemctl enable cyac-ssh-keys.path && \
 	systemctl is-enabled ssh.socket sshd-keygen.service
 
 # systemd-growfs@-.service grows the root filesystem when the disk grows.
@@ -188,6 +199,11 @@ RUN : > /etc/machine-id && \
 	ln -sf /etc/machine-id /var/lib/dbus/machine-id
 
 LABEL "cyac.nullvoid.space/login-user"="ubuntu"
+# Credentials the cyac host writes to /run/cyac/credentials/<name>, if it
+# has them: SSH keys added to ubuntu's authorized_keys, and a Tailscale auth key the
+# box joins the tailnet with while logged out.
+LABEL "cyac.nullvoid.space/credential.ssh-authorized-keys"="SSH public keys, one per line, added to ubuntu's ~/.ssh/authorized_keys"
+LABEL "cyac.nullvoid.space/credential.tailscale-authkey"="Tailscale auth key, used while tailscaled is logged out"
 # What outlives the image: once cyac reads image volumes, a box that moves
 # to a newer image gets a rebuilt root but keeps these, filled from the
 # image only the first time. Homes, logs (the journal too), tailscale's
