@@ -1,0 +1,10 @@
+# Starts cyac-endpoints.service whenever cyac writes the credential
+# endpoints into the box (when it changes, and every minute) or removes it.
+[Unit]
+Description=Watch the box's endpoints list from cyac
+
+[Path]
+PathChanged=/run/cyac/credentials/endpoints
+
+[Install]
+WantedBy=multi-user.target

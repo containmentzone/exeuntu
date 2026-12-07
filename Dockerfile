@@ -276,6 +276,11 @@ COPY pi-endpoints.ts /usr/local/share/cyac/pi/extensions/pi-endpoints.ts
 COPY endpoint-presets.json /usr/local/share/cyac/pi/endpoint-presets.json
 COPY endpoints /usr/local/share/cyac/pi/endpoints
 COPY --chmod=0755 pi-links.sh /usr/local/bin/cyac-pi-links
+# The endpoints list the cyac host gives the box (see the credential label
+# below), copied to /run/cyac-pi/endpoints, where the extension reads it too.
+COPY cyac-endpoints.path cyac-endpoints.service /etc/systemd/system/
+COPY --chmod=0755 endpoints.sh /usr/local/bin/cyac-endpoints
+RUN systemctl enable cyac-endpoints.path
 
 # The agent notes for this environment, copied to ~/AGENTS.md (see below).
 COPY AGENTS.container.md /usr/local/share/cyac/AGENTS.md
@@ -331,3 +336,6 @@ LABEL "cyac.nullvoid.space/expose.pi"="8787"
 LABEL "cyac.nullvoid.space/expose.public"="8788"
 # ...and T3 Code, once turned on with cyac-t3-service, at t3.<box>.<root domain>.
 LABEL "cyac.nullvoid.space/expose.t3"="3773"
+# The cyac host's endpoints list, if it has one: pi adds its endpoints to
+# those in ~/.pi/agent/endpoints, and its lines win over the home's.
+LABEL "cyac.nullvoid.space/credential.endpoints"="Endpoints for pi, in the format of ~/.pi/agent/endpoints; its lines win over the box's"
