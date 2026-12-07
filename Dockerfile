@@ -229,8 +229,9 @@ RUN npm install -g --no-fund --no-audit "@earendil-works/pi-coding-agent@${PI_VE
 
 # Claude Code, system-wide, from npm, which installs Anthropic's native
 # binary for this platform through an optional dependency. Like pi, its
-# self-update needs sudo here; a newer image brings a newer version.
-ARG CLAUDE_CODE_VERSION=2.1.332
+# self-update needs sudo here; each image build takes the newest release
+# unless the build pins a version.
+ARG CLAUDE_CODE_VERSION=latest
 RUN npm install -g --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" && \
 	npm cache clean --force && \
 	claude --version

@@ -96,7 +96,7 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
 - Full image only: [Claude Code](https://code.claude.com), the `claude`
   command, installed system-wide from npm. Run `claude` and sign in. Its
   self-update needs `sudo npm install -g @anthropic-ai/claude-code@latest`
-  here; a newer image brings a newer version.
+  here; each image build takes the newest release.
 - Full image only: `~/public`, served read-only by
   [miniserve](https://github.com/svenstaro/miniserve) on port 8788 with a
   browsable listing, `README.md` rendering and `.tar.gz` downloads of
