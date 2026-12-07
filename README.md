@@ -95,12 +95,12 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   `MINISERVE_ALLOWED_UPLOAD_DIR=/` to allow uploads, and
   `systemctl --user stop cyac-public` stops it.
 - Full image only: [T3 Code](https://t3.codes), a web UI for coding
-  agents, with the `t3` command from `/usr/local/lib/t3code`. On the first
-  boot of a home, the user unit `cyac-t3-setup.service` runs
-  `cyac-t3-service`, which copies that build to `~/.t3/runtime`, sets
-  `T3CODE_HOST=0.0.0.0` and `T3CODE_PORT=3773` in `~/.t3/service.env`
-  (unless already set) and runs `t3 service install`. That gives `ubuntu`
-  T3's own user service, `t3code.service`, so T3 manages it from then on:
+  agents, with the `t3` command from `/usr/local/lib/t3code`. It is off by
+  default. Run `cyac-t3-service` once as `ubuntu` to turn it on: it copies
+  that build to `~/.t3/runtime`, sets `T3CODE_HOST=0.0.0.0` and
+  `T3CODE_PORT=3773` in `~/.t3/service.env` (unless already set) and runs
+  `t3 service install`. That gives `ubuntu` T3's own user service,
+  `t3code.service`, so T3 manages it from then on:
   `t3 service status|restart|uninstall`, and `t3 update` for new versions,
   since a newer image doesn't change the copy in `~/.t3`. The label
   `cyac.nullvoid.space/expose.t3=3773` makes `cyac expose <box>` serve it
@@ -108,9 +108,7 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   its own: each browser pairs once, with a link from `t3 pair` (swap its
   address for `https://t3.<box>.<root domain>`). It finds pi; install and
   sign in to other agents such as Claude Code yourself. User services have
-  `~/.local/bin` on `PATH` for those. The setup runs once per home (marker
-  `~/.config/cyac/t3-service-installed`), so `t3 service uninstall` stays
-  uninstalled.
+  `~/.local/bin` on `PATH` for those.
 - `~/AGENTS.md` tells coding agents about the environment (network
   isolation, which mounts persist, the `.cyac.internal.` DNS suffix, and
   `/run/cyac/box.json`, where cyac writes the box's exposed hosts). It is

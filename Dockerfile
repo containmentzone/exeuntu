@@ -265,19 +265,17 @@ COPY --chmod=0755 pi-links.sh /usr/local/bin/cyac-pi-links
 COPY AGENTS.container.md /usr/local/share/cyac/AGENTS.md
 COPY --chmod=0755 agents-md.sh /usr/local/bin/cyac-agents-md
 
-# Sets up T3 Code's own user service on the first boot (cyac-t3-setup.service).
+# Sets up T3 Code's own user service. Off by default: run `cyac-t3-service`.
 COPY --chmod=0755 cyac-t3-service.sh /usr/local/bin/cyac-t3-service
 
 # Start pi (with the web UI) in ubuntu's user manager at boot. Enabled for
 # ubuntu only, not --global: there is one port 8787 to bind.
-# cyac-public.service serves ~/public with miniserve on port 8788, the same way,
-# and cyac-t3-setup.service has T3 Code install its service, on port 3773.
-COPY pi.service cyac-public.service cyac-t3-setup.service /etc/systemd/user/
+# cyac-public.service serves ~/public with miniserve on port 8788, the same way.
+COPY pi.service cyac-public.service /etc/systemd/user/
 RUN wants=/home/ubuntu/.config/systemd/user/default.target.wants && \
 	mkdir -p "$wants" && \
 	ln -s /etc/systemd/user/pi.service "$wants/pi.service" && \
 	ln -s /etc/systemd/user/cyac-public.service "$wants/cyac-public.service" && \
-	ln -s /etc/systemd/user/cyac-t3-setup.service "$wants/cyac-t3-setup.service" && \
 	chown -R ubuntu:ubuntu /home/ubuntu/.config
 
 USER ubuntu
@@ -315,5 +313,5 @@ USER root
 LABEL "cyac.nullvoid.space/expose.pi"="8787"
 # ...and ~/public (cyac-public.service) at public.<box>.<root domain>.
 LABEL "cyac.nullvoid.space/expose.public"="8788"
-# ...and T3 Code (its t3code.service) at t3.<box>.<root domain>.
+# ...and T3 Code, once turned on with cyac-t3-service, at t3.<box>.<root domain>.
 LABEL "cyac.nullvoid.space/expose.t3"="3773"

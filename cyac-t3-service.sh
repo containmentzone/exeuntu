@@ -1,9 +1,8 @@
 #!/bin/bash
 # Sets up T3 Code's own background service (`t3 service install`) for the
-# login user, once, from cyac-t3-setup.service: it needs the running user
-# manager, so it can't happen at build time. The service runs its own copy of
-# T3 in ~/.t3/runtime, and from then on T3 manages it: `t3 service status`,
-# `t3 update`.
+# user who runs it. Not run by default: run it once to turn T3 Code on. The
+# service runs its own copy of T3 in ~/.t3/runtime, and from then on T3
+# manages it: `t3 service status|uninstall`, `t3 update`.
 set -euo pipefail
 
 home="${T3CODE_HOME:-$HOME/.t3}"
