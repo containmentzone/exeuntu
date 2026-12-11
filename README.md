@@ -97,6 +97,11 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   command, installed system-wide from npm. Run `claude` and sign in. Its
   self-update needs `sudo npm install -g @anthropic-ai/claude-code@latest`
   here; each image build takes the newest release.
+- Full image only: the [Antigravity CLI](https://antigravity.google/docs/cli/install),
+  Google's coding agent, as `agy` in `/usr/local/bin`. Each image build
+  takes the newest release from Google's release manifest, checked against
+  its SHA-512. Run `agy` and sign in (it prints a URL to open in your own
+  browser, then takes the code back); `sudo agy update` updates it.
 - Full image only: `~/public`, served read-only by
   [miniserve](https://github.com/svenstaro/miniserve) on port 8788 with a
   browsable listing, `README.md` rendering and `.tar.gz` downloads of
