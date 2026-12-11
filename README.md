@@ -93,6 +93,15 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   home volume and stays yours. `cyac-pi-links` sets the links (a home from
   before them has copies, each kept as `<name>.bak`) and copies the
   image's endpoints list when the home has none.
+- Full image only: [Claude Code](https://code.claude.com), the `claude`
+  command, installed system-wide from npm. Run `claude` and sign in. Its
+  self-update needs `sudo npm install -g @anthropic-ai/claude-code@latest`
+  here; each image build takes the newest release.
+- Full image only: the [Antigravity CLI](https://antigravity.google/docs/cli/install),
+  Google's coding agent, as `agy` in `/usr/local/bin`. Each image build
+  takes the newest release from Google's release manifest, checked against
+  its SHA-512. Run `agy` and sign in (it prints a URL to open in your own
+  browser, then takes the code back); `sudo agy update` updates it.
 - Full image only: `~/public`, served read-only by
   [miniserve](https://github.com/svenstaro/miniserve) on port 8788 with a
   browsable listing, `README.md` rendering and `.tar.gz` downloads of
@@ -118,8 +127,8 @@ like a small VM under [cyac](https://github.com/containmentzone/cyacrt):
   `cyac.nullvoid.space/expose.t3=3773` makes `cyac expose <box>` serve it
   at `t3.<box>.<root domain>`. Unlike pi and `~/public`, it has a login of
   its own: each browser pairs once, with a link from `t3 pair` (swap its
-  address for `https://t3.<box>.<root domain>`). It finds pi; install and
-  sign in to other agents such as Claude Code yourself. User services have
+  address for `https://t3.<box>.<root domain>`). It finds pi and Claude
+  Code; install other agents yourself. User services have
   `~/.local/bin` on `PATH` for those.
 - `~/AGENTS.md` tells coding agents about the environment (network
   isolation, which mounts persist, the `.cyac.internal.` DNS suffix, and

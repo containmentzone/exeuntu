@@ -4,8 +4,8 @@
 # from exe.dev's exeuntu with the exe.dev-specific parts removed.
 #
 # Two images: `minimal` is the box alone, a base for other images; `full`
-# (the default target) adds the pi coding agent, its add-ons, T3 Code and
-# ~/AGENTS.md on top of it.
+# (the default target) adds the pi coding agent, its add-ons, Claude Code,
+# the Antigravity CLI, T3 Code and ~/AGENTS.md on top of it.
 
 FROM docker.io/library/ubuntu:26.04 AS minimal
 
@@ -226,6 +226,35 @@ ARG PI_VERSION=1.5.2
 RUN npm install -g --no-fund --no-audit "@earendil-works/pi-coding-agent@${PI_VERSION}" && \
 	npm cache clean --force && \
 	pi --version
+
+# Claude Code, system-wide, from npm, which installs Anthropic's native
+# binary for this platform through an optional dependency. Like pi, its
+# self-update needs sudo here; each image build takes the newest release
+# unless the build pins a version.
+ARG CLAUDE_CODE_VERSION=latest
+RUN npm install -g --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" && \
+	npm cache clean --force && \
+	claude --version
+
+# Antigravity CLI (`agy`), Google's coding agent, as its install script
+# does it: the release manifest for this platform names the newest build and
+# its SHA-512. Here system-wide in /usr/local/bin rather than ~/.local/bin,
+# so a home seeded from an older image has it too; its self-update needs sudo.
+RUN case "$(dpkg --print-architecture)" in \
+		amd64|arm64) platform="linux_$(dpkg --print-architecture)" ;; \
+		*) echo "no agy build for $(dpkg --print-architecture)"; exit 1 ;; \
+	esac && \
+	manifest="$(curl -fsSL --retry 5 "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/${platform}.json")" && \
+	url="$(jq -er .url <<<"${manifest}")" && \
+	tmp="$(mktemp -d)" && \
+	curl -fsSL --retry 5 -o "${tmp}/pkg" "${url}" && \
+	echo "$(jq -er .sha512 <<<"${manifest}")  ${tmp}/pkg" | sha512sum -c - && \
+	if [[ "${url}" == *.tar.gz* ]]; then \
+		tar -xzf "${tmp}/pkg" -C "${tmp}" antigravity && mv "${tmp}/antigravity" "${tmp}/pkg"; \
+	fi && \
+	install -m 0755 "${tmp}/pkg" /usr/local/bin/agy && \
+	rm -rf "${tmp}" && \
+	agy --version
 
 # miniserve, a single-binary file server with a web UI, for cyac-public.service.
 # Not packaged for 26.04 and its releases publish no checksums, so the
